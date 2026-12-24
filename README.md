@@ -15,7 +15,7 @@
   &nbsp;·&nbsp; <a href="https://github.com/patelpa1639/alfred/releases/latest"><strong>Download macOS (Apple Silicon)</strong></a>
   &nbsp;·&nbsp; <a href="#what-makes-alfred-different">Features</a>
   &nbsp;·&nbsp; <a href="#quick-start">Quick Start</a>
-  &nbsp;·&nbsp; <a href="#alfred-vl-open-model-coming-next">Alfred-VL Model</a>
+  &nbsp;·&nbsp; <a href="#alfred-vl-4b-open-weights">Alfred-VL-4B Weights</a>
 </p>
 
 <p align="center">
@@ -96,9 +96,40 @@ defaults write com.fieldsignal.alfred jarvis.wakeWord -string "alfred"
 
 ---
 
-## Alfred-VL Open Model (Coming Next)
+## Alfred-VL-4B Open Weights
 
-We are fine-tuning **`Alfred-VL-4B`** on our DGX Sparks specifically for Alfred's `execute_batch` tool schema, messy voice-STT transcripts, and macOS Retina GUI grounding — designed to run blazingly fast on **both NVIDIA DGX Spark (FP8/bf16) and Apple Silicon MacBooks (~2.5 GB in 4-bit MLX/GGUF)** with zero external server. Weights and benchmarks dropping next.
+**`Alfred-VL-4B`** is our custom 4B vision-language model fine-tuned from `Qwen/Qwen3.5-4B` specifically for Alfred's macOS Accessibility Trees (`Screen2AX`), desktop vision grounding (`ShowUI`), and continuous-voice steering.
+
+- **Apple Silicon MacBook (`2.8 GB` 4-bit MLX · `98 tok/s`):** [`patelpa1639/Alfred-VL-4B-MLX-4bit`](https://huggingface.co/patelpa1639/Alfred-VL-4B-MLX-4bit)
+- **Full bf16 + LoRA Adapter (`8.5 GB` · DGX Spark / CUDA / vLLM):** [`patelpa1639/Alfred-VL-4B`](https://huggingface.co/patelpa1639/Alfred-VL-4B)
+
+### Benchmarks
+
+| Benchmark | Base `Qwen3.5-4B` | **Alfred-VL-4B** | Gain |
+|---|---:|---:|---:|
+| **Real macOS AX-Tree Accuracy** (`Screen2AX-Tree`, n=116) | 18.1% | **94.83%** | **+76.7 pts** |
+| **Desktop + Web Vision Grounding** (`ScreenSpot`, n=120, unseen) | 0.0%* | **60.0%** | **+60.0 pts** |
+| **Voice & Mid-Task Steering Accuracy** (Alfred Suite, n=150) | 4.0% | **100.0%** | **+96.0 pts** |
+
+| Live Hardware Latency | **Alfred-VL-4B (4-bit MLX · M5 Pro)** | `Qwen4-35B-FP8` (DGX Spark) |
+|---|---:|---:|
+| **Voice & Steering** | **470 ms** (`81 ms` TTFT · `98 tok/s`) | 485 ms |
+| **macOS AX-Tree Turn 1** | **561 ms** (`154 ms` TTFT · `98 tok/s`) | 473 ms |
+| **Vision Screenshot Click** | **743 ms** (`322 ms` TTFT · `97 tok/s`) | 959 ms |
+| **Footprint** | **2.8 GB** (`4.2 GB` peak RAM) | ~38 GB |
+
+*\*Base `Qwen3.5-4B` fails Alfred's pixel-coordinate `execute_batch` JSON schema out of the box (valid JSON: 69.2% base → 97.5% Alfred-VL-4B).*
+
+### Run Locally on Apple Silicon (No Spark / No Cloud)
+
+```bash
+uv venv --python 3.12 ~/.alfred-mlx
+uv pip install --python ~/.alfred-mlx/bin/python "mlx-vlm>=0.8.0" "mlx>=0.24" fastapi uvicorn pillow huggingface_hub
+~/.alfred-mlx/bin/hf download patelpa1639/Alfred-VL-4B-MLX-4bit --local-dir ~/.alfred-models/Alfred-VL-4B-4bit-mlx
+~/.alfred-mlx/bin/python scripts/alfred_mlx_server.py
+```
+
+Point Alfred to `http://127.0.0.1:18890/v1` with Model ID `Alfred-VL-4B`.
 
 ---
 
